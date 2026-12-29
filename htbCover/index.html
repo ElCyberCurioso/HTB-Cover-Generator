@@ -35,6 +35,8 @@
           <select id="scale">
             <option value="1">1200 × 675</option>
             <option value="2">2400 × 1350</option>
+            <option value="3">3600 × 2025</option>
+            <option value="4">4800 × 2700</option>
           </select>
         </label>
       </div>
@@ -60,6 +62,12 @@
       </div>
       <button type="button" id="reset">Vaciar</button>
     </div>
+
+    <fieldset class="segments two" id="design">
+      <legend>Diseño</legend>
+      <label><input type="radio" name="design" value="cards"><span>Tarjetas</span></label>
+      <label><input type="radio" name="design" value="classic"><span>Clásico</span></label>
+    </fieldset>
 
     <details id="connection">
       <summary>Conectar con HackTheBox</summary>
@@ -97,6 +105,12 @@
 
     <label for="name">Nombre</label>
     <input id="name" type="text" maxlength="60" spellcheck="false">
+
+    <div id="maker-field">
+      <label for="maker">Creador</label>
+      <input id="maker" type="text" maxlength="60" spellcheck="false" aria-describedby="maker-hint">
+      <p class="hint" id="maker-hint">Si lo dejas vacío, no aparece en la portada.</p>
+    </div>
 
     <div class="avatar">
       <button type="button" id="avatar-pick" aria-describedby="avatar-hint"><img id="avatar-thumb" alt="" hidden><span id="avatar-letter"></span></button>
@@ -145,7 +159,7 @@
         <div><label for="lang">Idioma de la portada</label>
           <select id="lang"><option value="es">Español</option><option value="en">Inglés</option></select></div>
         <div><label for="date-format">Formato de fecha</label>
-          <select id="date-format"><option value="en">13 Dec 2025</option><option value="es">13 dic 2025</option><option value="num">13/12/2025</option><option value="iso">2025-12-13</option></select></div>
+          <select id="date-format"><option value="auto">La del diseño</option><option value="en">13 Dec 2025</option><option value="es">13 dic 2025</option><option value="num">13/12/2025</option><option value="iso">2025-12-13</option></select></div>
       </div>
       <label for="footer">Texto del pie</label>
       <input id="footer" type="text" maxlength="48">

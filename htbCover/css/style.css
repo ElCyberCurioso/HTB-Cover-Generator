@@ -1,5 +1,6 @@
 @font-face { font-family: Poppins; font-weight: 300; src: url(../fonts/Poppins-Light.ttf); font-display: swap; }
 @font-face { font-family: Poppins; font-weight: 400; src: url(../fonts/Poppins-Regular.ttf); font-display: swap; }
+@font-face { font-family: Poppins; font-weight: 500; src: url(../fonts/Poppins-Medium.ttf); font-display: swap; }
 @font-face { font-family: Poppins; font-weight: 700; src: url(../fonts/Poppins-Bold.ttf); font-display: swap; }
 
 :root {
@@ -15,10 +16,10 @@
   --stage: #969696;
   --on-stage: var(--ink);
 }
-[data-difficulty="Easy"] { --stage: #00cc44; }
-[data-difficulty="Medium"] { --stage: #ff8200; }
-[data-difficulty="Hard"] { --stage: #d22323; --on-stage: #ffffff; }
-[data-difficulty="Insane"] { --stage: #dcdccd; }
+[data-difficulty="Easy"] { --stage: #94d457; }
+[data-difficulty="Medium"] { --stage: #ff9500; }
+[data-difficulty="Hard"] { --stage: #ff4141; }
+[data-difficulty="Insane"] { --stage: #e1e1d7; }
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -82,7 +83,9 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
 .editor { padding: 1.75rem; background: var(--paper); display: flex; flex-direction: column; }
 label, legend, .label { display: block; font-weight: 700; margin-bottom: 0.375rem; }
 fieldset { min-width: 0; margin-top: 1.375rem; }
-.editor > label, .avatar, .trio, #os-other-field { margin-top: 1.375rem; }
+#design { margin-block: 0.375rem 1.375rem; }
+#maker-field .hint { margin-top: 0.375rem; }
+.editor > label, .avatar, .trio, #maker-field, #os-other-field { margin-top: 1.375rem; }
 #os-other-field { margin-top: 0.75rem; }
 
 input, select, button { font: inherit; color: inherit; }

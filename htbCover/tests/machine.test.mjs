@@ -25,12 +25,19 @@ test('reconoce los sistemas del script original', () => {
 });
 
 test('acepta la respuesta de la API y los ficheros de los comandos', () => {
-  const expected = { name: 'Blue', os: 'Windows', difficulty: 'Easy', release: '2017-07-28', stars: '4.5', points: '20' };
+  const expected = { name: 'Blue', os: 'Windows', difficulty: 'Easy', release: '2017-07-28', stars: '4.5', points: '20', maker: '' };
   for (const data of [INFO, { info: INFO }]) {
     const { avatarFile, ...rest } = parseMachine('\uFEFF' + JSON.stringify(data));
     assert.deepEqual(rest, expected);
     assert.equal(avatarFile, 'abc.png');
   }
+});
+
+test('junta los creadores como el script', () => {
+  const maker = (extra) => parseMachine({ info: { ...INFO, ...extra } }).maker;
+  assert.equal(maker({ maker: { name: 'ch4p' } }), 'ch4p');
+  assert.equal(maker({ maker: { name: 'ch4p' }, maker2: { name: 'jkr' } }), 'ch4p & jkr');
+  assert.equal(maker({ maker: null, maker2: null }), '');
 });
 
 test('rechaza JSON sin datos de máquina con un mensaje útil', () => {

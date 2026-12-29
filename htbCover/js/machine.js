@@ -74,6 +74,7 @@ export function parseMachine(input) {
   if (!info || typeof info !== 'object' || Array.isArray(info) || typeof info.name !== 'string' || !info.name.trim()) {
     throw new Error('El JSON no contiene los datos de una máquina: falta el campo "name".');
   }
+  const makers = [info.maker, info.maker2].map((m) => m?.name).filter(Boolean);
   const text = (v) => (v === null || v === undefined ? '' : String(v));
   return {
     name: info.name.trim(),
@@ -82,6 +83,7 @@ export function parseMachine(input) {
     release: text(info.release).slice(0, 10),
     stars: text(info.stars),
     points: text(info.static_points),
+    maker: makers.join(' & '),
     avatarFile: text(info.avatar).split('/').filter(Boolean).pop() || '',
   };
 }
@@ -94,7 +96,7 @@ export function buildCommand(shell, name) {
   $ErrorActionPreference = 'Stop'
   $token = [Net.NetworkCredential]::new('', (Read-Host 'Token de HTB' -AsSecureString)).Password
   $info = (Invoke-RestMethod '${url}' -Headers @{ Authorization = "Bearer $token"; Accept = 'application/json' }).info
-  @{ info = $info | Select-Object name, os, difficultyText, release, stars, static_points, avatar } | ConvertTo-Json -Depth 4 | Out-File '${file}' -Encoding utf8
+  @{ info = $info | Select-Object name, os, difficultyText, release, stars, static_points, avatar, maker, maker2 } | ConvertTo-Json -Depth 4 | Out-File '${file}' -Encoding utf8
   Write-Host "Guardado en $PWD\\${file}"
 }`;
   }

@@ -1,5 +1,5 @@
 import { PROXY_URL } from './config.js';
-import { DEFAULT_FOOTER, HEIGHT, WIDTH, drawCover } from './cover.js';
+import { DEFAULT_FOOTER, DESIGNS, HEIGHT, WIDTH, drawCover } from './cover.js';
 import { DIFFICULTIES, buildCommand, fetchAvatar, fetchMachine, findMachine, osKey, parseMachine, slug, starsValue } from './machine.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,16 +9,16 @@ const AVATAR_MAX = 640;
 const OS_NAMES = { linux: 'Linux', windows: 'Windows', freebsd: 'FreeBSD', openbsd: 'OpenBSD', mac: 'macOS' };
 
 const EMPTY = {
-  name: '', os: 'Linux', difficulty: 'Easy', release: '', stars: '', points: '', avatar: null,
-  lang: 'es', dateFormat: 'en', footer: DEFAULT_FOOTER,
+  name: '', os: 'Linux', difficulty: 'Easy', release: '', stars: '', points: '', maker: '', avatar: null,
+  design: 'cards', lang: 'es', dateFormat: 'auto', footer: DEFAULT_FOOTER,
 };
 const SAMPLES = {
-  dump: { name: 'Dump', os: 'Linux', difficulty: 'Hard', release: '2025-10-30', stars: '5', points: '40' },
-  bastard: { name: 'Bastard', os: 'Windows', difficulty: 'Medium', release: '2017-03-18', stars: '4.8', points: '30' },
-  blue: { name: 'Blue', os: 'Windows', difficulty: 'Easy', release: '2017-07-28', stars: '4.5', points: '20' },
-  eloquia: { name: 'Eloquia', os: 'Windows', difficulty: 'Insane', release: '2025-12-13', stars: '4.2', points: '50' },
+  dump: { name: 'Dump', os: 'Linux', difficulty: 'Hard', release: '2025-10-30', stars: '4.9', points: '40', maker: 'jkr', avatar: 'a030e799-f573-4500-9789-56b9d0f88e67' },
+  bastard: { name: 'Bastard', os: 'Windows', difficulty: 'Medium', release: '2017-03-18', stars: '4.8', points: '30', maker: 'ch4p', avatar: '9e4d90d7-8ee7-407c-af36-2bc35724f00d' },
+  blue: { name: 'Blue', os: 'Windows', difficulty: 'Easy', release: '2017-07-28', stars: '4.5', points: '20', maker: 'ch4p', avatar: '9e4d90d7-430a-45af-8f66-de5eab941ad9' },
+  eloquia: { name: 'Eloquia', os: 'Windows', difficulty: 'Insane', release: '2025-12-13', stars: '4.3', points: '50', maker: 'Spectra199', avatar: 'a08b4611-3c78-4baa-9642-2b649f0892be' },
 };
-for (const [key, sample] of Object.entries(SAMPLES)) sample.avatar = `samples/${key}.png`;
+for (const sample of Object.values(SAMPLES)) sample.avatar = `data/avatars/${sample.avatar}.webp`;
 
 const canvas = $('cover');
 const icons = {};
@@ -82,8 +82,20 @@ function radio(name, value) {
   for (const input of document.getElementsByName(name)) input.checked = input.value === value;
 }
 
+/** Cada diseño propone su tamaño, igual que cada versión del script. Después se puede cambiar. */
+let sizedFor = null;
+function showDesign() {
+  radio('design', state.design);
+  $('maker-field').hidden = state.design === 'classic';
+  if (sizedFor !== state.design) $('scale').value = String(DESIGNS[state.design].scale);
+  sizedFor = state.design;
+}
+
 function fillForm() {
+  if (!DESIGNS[state.design]) state.design = EMPTY.design;
+  showDesign();
   $('name').value = state.name;
+  $('maker').value = state.maker;
   $('release').value = state.release;
   $('points').value = state.points;
   $('stars').value = state.stars === '' ? '' : String(Math.round(starsValue(state.stars) * 10) / 10);
@@ -135,8 +147,8 @@ async function setState(next, message) {
     toast(message, { undo: true });
   }
 }
-/** Al cambiar de máquina se conservan las preferencias del usuario (idioma, fecha y firma). */
-const preferences = () => ({ lang: state.lang, dateFormat: state.dateFormat, footer: state.footer });
+/** Al cambiar de máquina se conservan las preferencias del usuario (diseño, idioma, fecha y firma). */
+const preferences = () => ({ design: state.design, lang: state.lang, dateFormat: state.dateFormat, footer: state.footer });
 
 async function setAvatar(blob) {
   try {
@@ -173,6 +185,7 @@ async function takeFile(file) {
 // ── Formulario ──
 const bind = (id, key) => $(id).addEventListener('input', (e) => { state[key] = e.target.value; update(); });
 bind('name', 'name');
+bind('maker', 'maker');
 bind('release', 'release');
 bind('points', 'points');
 bind('stars', 'stars');
@@ -190,6 +203,7 @@ $('editor').addEventListener('change', (e) => {
     state.os = other ? $('os-other').value : e.target.value;
     update();
   }
+  if (e.target.name === 'design') { state.design = e.target.value; showDesign(); update(); }
   if (e.target.name === 'shell') showCommand();
 });
 $('stars').addEventListener('blur', (e) => {
@@ -402,6 +416,8 @@ function savedDraft() {
     if (!draft || typeof draft !== 'object') return null;
     const clean = {};
     for (const key of Object.keys(EMPTY)) if (typeof draft[key] === 'string') clean[key] = draft[key];
+    // Los borradores anteriores a los dos diseños llevaban fija la fecha del clásico.
+    if (!clean.design && clean.dateFormat === 'en') delete clean.dateFormat;
     return clean;
   } catch {
     return null;
@@ -413,7 +429,7 @@ showConnection();
 showCommand();
 
 await Promise.all([
-  ...[300, 400, 700].map((w) => document.fonts.load(`${w} 20px Poppins`, 'Aé')),
+  ...[300, 400, 500, 700].map((w) => document.fonts.load(`${w} 20px Poppins`, 'Aé')),
   ...Object.keys(OS_NAMES).map(async (key) => { icons[key] = await loadImage(`icons/${key}.png`).catch(() => null); }),
 ]).catch(() => toast('No se ha cargado la fuente Poppins: la portada puede verse distinta. Recarga la página.'));
 loadCatalog();

@@ -18,7 +18,8 @@ BLUE = {"id": 51, "name": "Blue", "os": "Windows", "difficultyText": "Easy", "re
 DUMP = {**BLUE, "id": 2, "name": "Dump", "avatar": "/storage/avatars/falta.png"}
 # Sin static_points ni star: obliga a pedir la ficha.
 OLD = {"id": 3, "name": "Old", "os": "Linux", "difficultyText": "Hard", "release": "2018-01-02", "points": 0, "avatar": "../../x.png"}
-OLD_PROFILE = {**OLD, "stars": 3.9, "static_points": 40}
+OLD_PROFILE = {**OLD, "stars": 3.9, "static_points": 40, "maker": {"id": 1, "name": "ch4p"}, "maker2": {"id": 2, "name": "jkr"}}
+PROFILES = {"51": {**BLUE, "maker": {"name": "ch4p"}, "maker2": None}, "2": {**DUMP, "maker": None}, "3": OLD_PROFILE, "Old": OLD_PROFILE}
 
 
 class FakeHtb(BaseHTTPRequestHandler):
@@ -53,8 +54,8 @@ class FakeHtb(BaseHTTPRequestHandler):
             return self.reply(200, {"data": [BLUE if page == "1" else DUMP], "meta": {"last_page": 2}})
         if url.path == "/machine/list/retired/paginated":
             return self.reply(200, {"data": [OLD], "meta": {"last_page": 1}})
-        if url.path in ("/machine/profile/3", "/machine/profile/Old"):
-            return self.reply(200, {"info": OLD_PROFILE})
+        if url.path.startswith("/machine/profile/") and url.path.split("/")[-1] in PROFILES:
+            return self.reply(200, {"info": PROFILES[url.path.split("/")[-1]]})
         return self.reply(404, {})
 
 
@@ -79,12 +80,21 @@ class UpdateCatalogTest(unittest.TestCase):
         self.assertEqual((3, [], 3), uc.update(uc.Api("ok")))
         got = self.read()
         self.assertEqual({"id": 51, "name": "Blue", "os": "Windows", "difficulty": "Easy", "release": "2017-07-28",
-                          "stars": "4.5", "points": "20", "avatar": "data/avatars/blue1.webp"}, got["Blue"])
+                          "stars": "4.5", "points": "20", "maker": "ch4p", "avatar": "data/avatars/blue1.webp"}, got["Blue"])
         self.assertIsNone(got["Dump"]["avatar"])
         self.assertEqual(("3.9", "40"), (got["Old"]["stars"], got["Old"]["points"]))
+        self.assertEqual(("", "ch4p & jkr"), (got["Dump"]["maker"], got["Old"]["maker"]))
         with Image.open(uc.DATA_DIR / "avatars" / "blue1.webp") as img:
             self.assertEqual((480, 480), img.size)
         self.assertTrue(all(auth is None for path, _, auth in FakeHtb.seen if path.startswith("/avatars/")), "el token no va a S3")
+
+    def test_second_run_only_asks_for_what_is_missing(self):
+        uc.update(uc.Api("ok"))
+        FakeHtb.seen.clear()
+        uc.update(uc.Api("ok"))
+        asked = [path for path, _, _ in FakeHtb.seen if "/profile/" in path]
+        self.assertEqual(["/machine/profile/3"], asked)
+        self.assertEqual("ch4p", self.read()["Blue"]["maker"])
 
     def test_single_machine_keeps_the_rest(self):
         uc.update(uc.Api("ok"))

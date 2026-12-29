@@ -100,7 +100,11 @@ def to_entry(info):
     }
     if any(v is None or v == "" for v in entry.values()):
         return None
-    return {k: v if k == "id" else str(v) for k, v in entry.items()}
+    entry = {k: v if k == "id" else str(v) for k, v in entry.items()}
+    if "maker" in info:
+        makers = [info.get("maker"), info.get("maker2")]
+        entry["maker"] = " & ".join(str(m["name"]) for m in makers if isinstance(m, dict) and m.get("name"))
+    return entry
 
 
 def save_avatar(api_path):
@@ -154,10 +158,14 @@ def update(api, names=()):
     try:
         for name, info in source:
             entry = to_entry(info) if info else None
-            if info and not entry and not names:
-                # El listado no siempre trae todos los campos; la ficha es la que usa el script.
-                info = api.profile(info.get("id") or name) or info
-                entry = to_entry(info)
+            if info and not names:
+                known = catalog.get(str(name).lower(), {})
+                if entry and "maker" not in entry and "maker" in known:
+                    entry["maker"] = known["maker"]
+                if not entry or "maker" not in entry:
+                    # El listado no trae todos los campos; la ficha es la que usa el script.
+                    info = api.profile(info.get("id") or name) or info
+                    entry = to_entry(info) or entry
             if not entry:
                 missing.append(str(name))
                 continue
