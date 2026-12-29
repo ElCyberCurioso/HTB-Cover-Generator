@@ -23,10 +23,15 @@ A continuación se muestran algunas portadas generadas para distintas máquinas 
 - Muestra nombre, sistema operativo, dificultad, fecha de lanzamiento, puntos y valoración
 - Badge de dificultad con color dinámico acorde a la paleta oficial de HTB (Easy / Medium / Hard / Insane)
 - Icono del sistema operativo cargado desde PNG externo (subcarpeta `icons/`)
-- Múltiples elementos (avatares, bordes redondeados) con antialiasing y renderizado avanzado mediante supersampling 4x
+- Muestra el/los creador(es) de la máquina cuando la API los proporciona
+- Salida en alta resolución: 2400×1350 por defecto (16:9), configurable con `--scale` hasta 4800×2700
+- Render completo con supersampling y reducción LANCZOS: textos, estrellas, bordes y círculos con antialiasing limpio
+- Diseño en tarjetas (SO, lanzamiento, puntos y valoración) con tipografía alineada a línea base, independiente de los descendentes del nombre
+- Estrellas con relleno parcial real (p. ej. 4.2 ★)
+- Profundidad visual: sombra difusa del panel, halo con el color de la dificultad tras el avatar, viñeta y cuadrícula de puntos que se desvanece
+- Grano sutil (dithering) para evitar el banding en los degradados oscuros
+- Fechas en español (`13 dic 2025`)
 - Paleta de colores oficial de HTB (`#9FEF00`)
-- Imagen de salida en PNG a resolución 1200×675 (16:9)
-- Tipografías calculadas geométricamente para un alineamiento central perfecto
 - Integración nativa y descarga de fuente Poppins para su uso constante, sin depender de librerías del Sistema Operativo
 
 ---
@@ -57,6 +62,7 @@ python3 cover_generator.py <nombre_maquina> --token <tu_api_token>
 | `machine` | | Nombre o ID numérico de la máquina (ej: `Principal`, `622`) |
 | `--token` | `-t` | API token de HackTheBox (**obligatorio**) |
 | `--output` | `-o` | Ruta de salida del PNG. Por defecto: `<nombre>_cover.png` |
+| `--scale` | `-s` | Factor de resolución `1`–`4`: 1 = 1200×675, 2 = 2400×1350 (por defecto), 3 = 3600×2025, 4 = 4800×2700 |
 
 ### Ejemplos
 
@@ -69,6 +75,9 @@ python3 cover_generator.py RouterSpace --token eyJhbGci... --output ~/Desktop/po
 
 # Usando el ID numérico de la máquina
 python3 cover_generator.py 622 --token eyJhbGci...
+
+# Resolución 4K (3600×2025)
+python3 cover_generator.py Principal --token eyJhbGci... --scale 3
 ```
 
 ---
@@ -87,12 +96,13 @@ python3 cover_generator.py 622 --token eyJhbGci...
 | Campo | Fuente |
 |-------|--------|
 | Nombre de la máquina | API HTB |
-| Avatar / icono | CDN público de HTB |
+| Avatar / icono | CDN público de HTB (`cdn.services-k8s.prod.aws.htb.systems`), con fallback al antiguo bucket S3 |
 | Sistema operativo | API HTB |
 | Dificultad | API HTB |
 | Fecha de lanzamiento | API HTB |
 | Puntos | API HTB |
 | Valoración (estrellas) | API HTB |
+| Creador(es) | API HTB (`maker`, `maker2`) |
 
 ---
 
@@ -121,7 +131,7 @@ Los iconos se cargan desde la subcarpeta `icons/` ubicada en el mismo directorio
 | OpenBSD | `icons/openbsd.png` |
 | macOS / Darwin | `icons/mac.png` |
 
-Los iconos se redimensionan automáticamente a 28×28 píxeles manteniendo la relación de aspecto. Si el fichero correspondiente a un SO no se encuentra, se muestra un icono de fallback con la inicial del nombre del sistema operativo.
+Los iconos se redimensionan automáticamente al tamaño de render (28 px lógicos × `--scale`) manteniendo la relación de aspecto. Si el fichero correspondiente a un SO no se encuentra, se muestra un icono de fallback con la inicial del nombre del sistema operativo.
 
 Para añadir soporte a un nuevo SO, basta con colocar su PNG en `icons/` y añadir la entrada correspondiente al diccionario `_OS_ICON_FILES` dentro del script.
 
