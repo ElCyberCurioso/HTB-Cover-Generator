@@ -42,6 +42,14 @@
   </section>
 
   <form class="editor" id="editor" autocomplete="off">
+    <label for="search">Máquina</label>
+    <div class="search">
+      <input id="search" type="text" list="catalog" placeholder="Escribe el nombre o el ID" maxlength="60" spellcheck="false" aria-describedby="search-hint">
+      <button type="button" id="load">Buscar</button>
+      <datalist id="catalog"></datalist>
+    </div>
+    <p class="hint" id="search-hint" role="status"></p>
+
     <div class="samples">
       <span id="samples-label">Ejemplos</span>
       <div role="group" aria-labelledby="samples-label">
@@ -53,41 +61,36 @@
       <button type="button" id="reset">Vaciar</button>
     </div>
 
-    <details id="import">
-      <summary>Traer los datos de HackTheBox</summary>
-      <p>HackTheBox no deja que otras webs consulten su API. Puedes pedir los datos con un comando en tu equipo o a través de un proxy tuyo.</p>
-
-      <label for="machine">Nombre o ID de la máquina</label>
-      <input id="machine" type="text" placeholder="Principal" maxlength="60" spellcheck="false">
-
-      <fieldset class="segments">
-        <legend>Cómo traerlos</legend>
-        <label><input type="radio" name="method" value="powershell"><span>PowerShell</span></label>
-        <label><input type="radio" name="method" value="bash"><span>Linux o macOS</span></label>
-        <label><input type="radio" name="method" value="proxy"><span>Proxy propio</span></label>
-      </fieldset>
-
-      <div id="by-command">
-        <ol>
-          <li>Copia el comando y pégalo en tu terminal. Te pedirá el token de HTB, que no pasa por esta página.</li>
-          <li>Suelta aquí el fichero <b id="json-name"></b> que se crea, o elígelo.</li>
-        </ol>
-        <pre tabindex="0" aria-label="Comando"><code id="command"></code></pre>
-        <p class="hint" id="command-empty">Escribe el nombre de la máquina para ver el comando.</p>
-        <div class="row">
-          <button type="button" id="copy-command">Copiar comando</button>
-          <button type="button" id="pick-json">Elegir fichero JSON</button>
-          <input type="file" id="json-file" accept=".json,application/json" hidden>
-        </div>
-      </div>
-
-      <div id="by-proxy" hidden>
+    <details id="connection">
+      <summary>Conectar con HackTheBox</summary>
+      <p>Con tu token, cada búsqueda consulta HackTheBox al momento. Sin él se usa el catálogo.</p>
+      <div id="proxy-field">
         <label for="proxy">Dirección del proxy</label>
-        <input id="proxy" type="url" placeholder="https://htb-proxy.tu-cuenta.workers.dev" spellcheck="false">
-        <label for="token">Token de HTB</label>
-        <input id="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="token-hint">
-        <p class="hint" id="token-hint">Se envía solo a tu proxy y no se guarda: al recargar la página desaparece. Las instrucciones para montar el proxy están en el README.</p>
-        <button type="button" id="fetch">Traer datos</button>
+        <input id="proxy" type="url" placeholder="https://htb-proxy.tu-cuenta.workers.dev" spellcheck="false" aria-describedby="proxy-hint">
+        <p class="hint" id="proxy-hint">HackTheBox no deja que otras webs consulten su API, así que hace falta un proxy tuyo. El README explica cómo montarlo.</p>
+      </div>
+      <label for="token">Token de HTB</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="token-hint">
+      <p class="hint" id="token-hint"></p>
+    </details>
+
+    <details id="import">
+      <summary>Traer los datos con un comando</summary>
+      <fieldset class="segments two">
+        <legend>Tu terminal</legend>
+        <label><input type="radio" name="shell" value="powershell"><span>PowerShell</span></label>
+        <label><input type="radio" name="shell" value="bash"><span>Linux o macOS</span></label>
+      </fieldset>
+      <ol>
+        <li>Copia el comando y pégalo en tu terminal. Te pedirá el token de HTB, que no pasa por esta página.</li>
+        <li>Suelta aquí el fichero <b id="json-name"></b> que se crea, o elígelo.</li>
+      </ol>
+      <pre tabindex="0" aria-label="Comando"><code id="command"></code></pre>
+      <p class="hint" id="command-empty">Escribe arriba el nombre de la máquina para ver el comando.</p>
+      <div class="row">
+        <button type="button" id="copy-command">Copiar comando</button>
+        <button type="button" id="pick-json">Elegir fichero JSON</button>
+        <input type="file" id="json-file" accept=".json,application/json" hidden>
       </div>
       <p class="error" id="import-error" role="alert" hidden></p>
     </details>

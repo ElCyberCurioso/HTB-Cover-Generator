@@ -1,7 +1,8 @@
 // Datos de la máquina: importación, formato y comandos. Sin DOM, para poder probarlo con Node.
 
 export const HTB_API = 'https://labs.hackthebox.com/api/v4';
-export const HTB_AVATARS = 'https://htb-mp-prod-public-storage.s3.eu-central-1.amazonaws.com/avatars';
+// CDN público de HTB. A diferencia de la API, admite peticiones desde cualquier web.
+export const HTB_AVATARS = 'https://cdn.services-k8s.prod.aws.htb.systems/content/machines/avatar';
 
 export const DIFFICULTIES = ['Easy', 'Medium', 'Hard', 'Insane'];
 
@@ -56,17 +57,9 @@ export function encodeMachine(name) {
     .replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 }
 
-const IMAGE_SIGNATURES = [['iVBORw0KGgo', 'png'], ['/9j/', 'jpeg'], ['UklGR', 'webp'], ['R0lGOD', 'gif']];
-
-function avatarDataUrl(base64) {
-  if (typeof base64 !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(base64)) return null;
-  const hit = IMAGE_SIGNATURES.find(([sig]) => base64.startsWith(sig));
-  return hit ? `data:image/${hit[1]};base64,${base64}` : null;
-}
-
 /**
- * Acepta la respuesta de la API ({info}), el fichero de los comandos ({response:{info}} o
- * {info, avatar_data}) o el objeto de la máquina suelto.
+ * Acepta la respuesta de la API ({info}), que es lo que guardan los comandos, o el objeto de la
+ * máquina suelto.
  */
 export function parseMachine(input) {
   let data = input;
@@ -77,7 +70,7 @@ export function parseMachine(input) {
       throw new Error('El contenido no es un JSON válido. Copia la respuesta completa de la API.');
     }
   }
-  const info = data?.response?.info ?? data?.info ?? data;
+  const info = data?.info ?? data;
   if (!info || typeof info !== 'object' || Array.isArray(info) || typeof info.name !== 'string' || !info.name.trim()) {
     throw new Error('El JSON no contiene los datos de una máquina: falta el campo "name".');
   }
@@ -89,7 +82,6 @@ export function parseMachine(input) {
     release: text(info.release).slice(0, 10),
     stars: text(info.stars),
     points: text(info.static_points),
-    avatar: avatarDataUrl(data?.avatar_data),
     avatarFile: text(info.avatar).split('/').filter(Boolean).pop() || '',
   };
 }
@@ -102,19 +94,22 @@ export function buildCommand(shell, name) {
   $ErrorActionPreference = 'Stop'
   $token = [Net.NetworkCredential]::new('', (Read-Host 'Token de HTB' -AsSecureString)).Password
   $info = (Invoke-RestMethod '${url}' -Headers @{ Authorization = "Bearer $token"; Accept = 'application/json' }).info
-  $avatar = try { [Convert]::ToBase64String((Invoke-WebRequest "${HTB_AVATARS}/$(($info.avatar -split '/')[-1])" -UseBasicParsing).Content) } catch { '' }
-  @{ info = $info | Select-Object name, os, difficultyText, release, stars, static_points; avatar_data = $avatar } | ConvertTo-Json -Depth 4 | Out-File '${file}' -Encoding utf8
+  @{ info = $info | Select-Object name, os, difficultyText, release, stars, static_points, avatar } | ConvertTo-Json -Depth 4 | Out-File '${file}' -Encoding utf8
   Write-Host "Guardado en $PWD\\${file}"
 }`;
   }
   return `(
   printf 'Token de HTB: '; read -rs TOKEN; echo
-  DATA=$(curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json' '${url}') || exit 1
-  FILE=$(printf '%s' "$DATA" | grep -o '"avatar":"[^"]*"' | head -n 1 | sed 's/"$//; s|.*/||')
-  AVATAR=$(curl -fsS "${HTB_AVATARS}/$FILE" | base64 | tr -d '\\r\\n')
-  printf '{"response":%s,"avatar_data":"%s"}' "$DATA" "$AVATAR" > '${file}'
+  curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Accept: application/json' '${url}' -o '${file}' &&
   echo "Guardado en $PWD/${file}"
 )`;
+}
+
+/** Busca en el catálogo por nombre (sin distinguir mayúsculas) o por ID, como el script original. */
+export function findMachine(catalog, query) {
+  const q = (query || '').trim().toLowerCase();
+  if (!q) return null;
+  return catalog.find((m) => m.name.toLowerCase() === q) || catalog.find((m) => m.id && String(m.id) === q) || null;
 }
 
 /** El token viaja en cada petición, así que solo se admite HTTPS (o un proxy en este equipo). */
@@ -144,13 +139,16 @@ export async function fetchMachine(proxy, name, token, fetchFn = fetch) {
   if (res.status === 403) throw new Error('El proxy no acepta peticiones desde esta página. Añade su origen a ALLOWED_ORIGINS.');
   if (res.status === 404) throw new Error(`HackTheBox no encuentra la máquina «${name}». Revisa cómo está escrita.`);
   if (!res.ok) throw new Error(`HackTheBox ha respondido con un error ${res.status}. Prueba de nuevo en unos minutos.`);
-  const machine = parseMachine(await res.text());
-  let avatarBlob = null;
-  if (machine.avatarFile) {
-    try {
-      const img = await fetchFn(`${base}/avatar/${encodeURIComponent(machine.avatarFile)}`);
-      if (img.ok) avatarBlob = await img.blob();
-    } catch { /* sin avatar se dibuja la inicial, igual que el script original */ }
+  return parseMachine(await res.text());
+}
+
+/** Descarga el avatar del CDN de HTB. Devuelve null si no está: se dibuja la inicial, como en el script. */
+export async function fetchAvatar(file, fetchFn = fetch) {
+  if (!/^[\w-]+\.(png|jpe?g|webp|gif)$/i.test(file || '')) return null;
+  try {
+    const res = await fetchFn(`${HTB_AVATARS}/${file}`, { credentials: 'omit' });
+    return res.ok ? await res.blob() : null;
+  } catch {
+    return null;
   }
-  return { machine, avatarBlob };
 }

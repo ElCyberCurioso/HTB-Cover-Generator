@@ -28,26 +28,41 @@ Abre <http://localhost:8000>.
 
 ## Traer los datos de una máquina
 
-El script original consulta la API de HackTheBox directamente. Una web no puede hacerlo: la API solo acepta peticiones de navegador que vengan de `app.hackthebox.com` (CORS). Hay tres formas de rellenar la portada:
+El script original consulta la API de HackTheBox directamente. Una web no puede hacerlo ni con un token válido: la API solo acepta peticiones de navegador que vengan de `app.hackthebox.com` (CORS). Hay cuatro formas de rellenar la portada:
 
-1. **A mano.** Escribe los datos y suelta, pega o elige el avatar.
-2. **Con un comando.** Escribe el nombre de la máquina, copia el comando para PowerShell o para Linux/macOS y ejecútalo. Pide el token en tu terminal y crea un `.json` con los datos y el avatar, que sueltas en la página.
-3. **Con tu propio proxy.** Escribes nombre y token en la página y los datos llegan solos, como en el script.
+1. **En directo, con tu token.** Es lo más parecido al script: pones el token en **Conectar con HackTheBox** y cada búsqueda consulta la API al momento. Necesita un proxy tuyo, que se monta una vez (ver abajo).
+2. **Con el catálogo.** Sin token, el buscador usa los datos guardados en `data/`. Hay que crearlo y actualizarlo (ver abajo).
+3. **Con un comando.** Escribe el nombre de la máquina, copia el comando para PowerShell o para Linux/macOS y ejecútalo. Pide el token en tu terminal y crea un `.json` que sueltas en la página. El avatar se descarga solo.
+4. **A mano.** Escribe los datos y suelta, pega o elige el avatar.
 
 El token se crea en HackTheBox: **Profile → Settings → App Tokens**.
 
-### Montar el proxy (opcional)
+### Crear y actualizar el catálogo
 
-`proxy/worker.js` es un Cloudflare Worker que reenvía solo dos rutas de lectura (máquina y avatar) y no guarda el token.
+`tools/update_catalog.py` consulta la API en tu equipo, igual que el script original, y guarda los datos en `data/`. Necesita `requests` y `Pillow`, como el script. Desde esta carpeta:
+
+```bash
+python tools/update_catalog.py              # todas las máquinas
+python tools/update_catalog.py Principal    # solo una, por ejemplo al salir
+```
+
+Pide el token por teclado (o lo lee de `HTB_TOKEN`) y no lo guarda. Después haz un commit de `data/` y vuelve a publicar.
+
+El catálogo es público, como el resto de la página: contiene nombre, sistema, dificultad, fecha, puntos, valoración y avatar de cada máquina.
+
+### Montar el proxy
+
+`proxy/worker.js` es un Cloudflare Worker que reenvía solo la consulta de una máquina y no guarda el token. El avatar no pasa por él: se carga del CDN público de HackTheBox.
 
 1. En el panel de Cloudflare, crea un Worker y pega el contenido de `proxy/worker.js`.
-2. Cambia `ALLOWED_ORIGINS` por el origen de tu página, sin ruta: `https://usuario.github.io`.
-3. Despliégalo y copia su dirección en **Traer los datos de HackTheBox → Proxy propio**.
+2. Revisa `ALLOWED_ORIGINS`: tiene que contener el origen de tu página, sin ruta (`https://usuario.github.io`). Para probar en local, añade también `http://localhost:8000`.
+3. Despliégalo y copia su dirección en `PROXY_URL`, dentro de `js/config.js`. Así la web solo pide el token.
 
-Usa solo un proxy que controles tú: el token pasa por él.
+Si dejas `PROXY_URL` vacío, cada persona puede escribir la dirección de su propio proxy en la web. El token pasa por el proxy, así que usa solo uno que controles. Si pones el tuyo en una página pública, los tokens de quienes la usen pasarán por tu Worker; la web les indica a qué dirección se envían.
 
 ## Qué añade respecto al script
 
+- Búsqueda por nombre o ID: en directo con tu token o, sin él, en el catálogo.
 - Vista previa que es la propia imagen final.
 - Edición de todos los campos, también sin token ni cuenta.
 - Avatar desde un fichero, arrastrando o con Ctrl+V. Se recorta al centro en lugar de deformarse.
@@ -60,7 +75,7 @@ Con las opciones por defecto, posiciones y colores son los del script. El suaviz
 
 ## Privacidad
 
-La portada se genera en tu equipo. El token no se guarda: solo vive en la página abierta y solo se envía a tu proxy. En `localStorage` quedan el borrador y la dirección del proxy.
+La portada se genera en tu equipo. El token no se guarda: solo vive en la página abierta y solo se envía al proxy. Al traer una máquina, el avatar se pide al CDN de HackTheBox. En `localStorage` quedan el borrador y la dirección del proxy.
 
 ## Estructura
 
@@ -70,13 +85,16 @@ htbCover/
 ├── css/style.css
 ├── js/
 │   ├── app.js        # Formulario, importación y descarga
+│   ├── config.js     # Dirección de tu proxy
 │   ├── cover.js      # Dibujo de la portada (port de generate_cover)
 │   └── machine.js    # Datos, formatos y comandos
 ├── fonts/            # Poppins (licencia SIL OFL)
 ├── icons/            # Iconos de sistemas operativos
 ├── samples/          # Avatares de los ejemplos
+├── data/             # Catálogo de máquinas y avatares
+├── tools/            # Script que crea el catálogo
 ├── proxy/worker.js   # Proxy opcional
-└── tests/            # node --test
+└── tests/            # node --test  /  python -m unittest discover tests
 ```
 
 Para añadir un sistema operativo, pon su PNG en `icons/`, añádelo a `osKey()` en `js/machine.js` y a `OS_NAMES` en `js/app.js`, y crea su botón en `index.html`.

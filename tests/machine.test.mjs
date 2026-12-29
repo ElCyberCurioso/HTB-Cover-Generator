@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildCommand, encodeMachine, fetchMachine, formatDate, formatStars, normalizeProxy, osKey, parseMachine, slug, starsValue } from '../js/machine.js';
+import { buildCommand, encodeMachine, fetchAvatar, fetchMachine, findMachine, formatDate, formatStars, normalizeProxy, osKey, parseMachine, slug, starsValue } from '../js/machine.js';
 import worker from '../proxy/worker.js';
 
 const INFO = { name: 'Blue', os: 'Windows', difficultyText: 'Easy', release: '2017-07-28T17:00:00.000000Z', stars: '4.5', static_points: 20, avatar: '/storage/avatars/abc.png' };
@@ -26,19 +26,24 @@ test('reconoce los sistemas del script original', () => {
 
 test('acepta la respuesta de la API y los ficheros de los comandos', () => {
   const expected = { name: 'Blue', os: 'Windows', difficulty: 'Easy', release: '2017-07-28', stars: '4.5', points: '20' };
-  for (const data of [INFO, { info: INFO }, { response: { info: INFO }, avatar_data: '' }]) {
-    const { avatar, avatarFile, ...rest } = parseMachine('\uFEFF' + JSON.stringify(data));
+  for (const data of [INFO, { info: INFO }]) {
+    const { avatarFile, ...rest } = parseMachine('\uFEFF' + JSON.stringify(data));
     assert.deepEqual(rest, expected);
-    assert.equal(avatar, null);
     assert.equal(avatarFile, 'abc.png');
   }
-  assert.equal(parseMachine({ info: INFO, avatar_data: 'iVBORw0KGgoAAA==' }).avatar, 'data:image/png;base64,iVBORw0KGgoAAA==');
-  assert.equal(parseMachine({ info: INFO, avatar_data: 'PHN2Zz4=' }).avatar, null);
 });
 
 test('rechaza JSON sin datos de máquina con un mensaje útil', () => {
   assert.throws(() => parseMachine('{'), /JSON válido/);
   for (const bad of ['{}', 'null', '[]', '{"error":"Unauthenticated."}']) assert.throws(() => parseMachine(bad), /falta el campo/);
+});
+
+test('busca en el catálogo por nombre o ID', () => {
+  const list = [{ id: 51, name: 'Blue' }, { id: null, name: 'Dump' }, { id: 7, name: '51' }];
+  assert.equal(findMachine(list, ' bLUE ').name, 'Blue');
+  assert.equal(findMachine(list, '7').name, '51');
+  assert.equal(findMachine(list, '51').name, '51', 'el nombre tiene prioridad');
+  for (const q of ['', 'null', 'Blu', null]) assert.equal(findMachine(list, q), null);
 });
 
 test('el nombre no puede salirse de las comillas del comando ni de la carpeta', () => {
@@ -72,14 +77,22 @@ function throughWorker(upstream, origin = ORIGIN) {
   };
 }
 
-test('trae máquina y avatar a través del worker', async () => {
-  const w = throughWorker((url) => (url.includes('amazonaws')
-    ? new Response('png', { headers: { 'Content-Type': 'image/png' } }) : Response.json({ info: INFO })));
-  const { machine, avatarBlob } = await w.run((f) => fetchMachine('https://p.dev', 'Blue', 'T', f));
+test('trae la máquina a través del worker', async () => {
+  const w = throughWorker(() => Response.json({ info: INFO }));
+  const machine = await w.run((f) => fetchMachine('https://p.dev', 'Blue', 'T', f));
   assert.equal(machine.name, 'Blue');
-  assert.equal(await avatarBlob.text(), 'png');
   assert.equal(w.calls[0][1].headers.Authorization, 'Bearer T');
-  assert.equal(w.calls[1][1]?.headers?.Authorization, undefined, 'el token no se envía a S3');
+});
+
+test('pide el avatar al CDN y sin él sigue adelante', async () => {
+  const urls = [];
+  const ok = async (url) => { urls.push(url); return new Response('png'); };
+  assert.equal(await (await fetchAvatar('abc-123.png', ok)).text(), 'png');
+  assert.match(urls[0], /\/content\/machines\/avatar\/abc-123\.png$/);
+  for (const bad of ['', '..', '../x.png', 'x.svg', 'a.png?x']) assert.equal(await fetchAvatar(bad, ok), null);
+  assert.equal(urls.length, 1);
+  assert.equal(await fetchAvatar('a.png', async () => new Response('', { status: 403 })), null);
+  assert.equal(await fetchAvatar('a.png', async () => { throw new TypeError('red'); }), null);
 });
 
 test('explica los errores de token, máquina y origen', async () => {
@@ -93,7 +106,7 @@ test('explica los errores de token, máquina y origen', async () => {
 
 test('el worker no reenvía rutas ajenas', async () => {
   const w = throughWorker(() => Response.json({}));
-  for (const path of ['/machine/..%2Fuser', '/machine/%2e%2e%2fuser', '/avatar/..%2Fx.png', '/user/info', '/machine/']) {
+  for (const path of ['/machine/..%2Fuser', '/machine/%2e%2e%2fuser', '/avatar/x.png', '/user/info', '/machine/']) {
     const res = await w.run((f) => f('https://p.dev' + path, { headers: { Authorization: 'x' } }));
     assert.ok(res.status >= 400, path);
   }
