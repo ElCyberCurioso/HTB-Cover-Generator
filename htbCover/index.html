@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es" data-difficulty="Hard">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Crea la portada de cualquier máquina de HackTheBox para tus writeups, con vista previa y descarga en PNG.">
+  <title>Portadas para máquinas de HackTheBox</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Poppins-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/Poppins-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main>
+  <section class="stage" aria-label="Vista previa">
+    <header class="intro">
+      <h1>Portadas para máquinas de HackTheBox</h1>
+      <p>Lo que ves es exactamente la imagen que descargas.</p>
+    </header>
+
+    <div class="cover">
+      <canvas id="cover" width="1200" height="675" role="img" aria-label="Vista previa de la portada"></canvas>
+    </div>
+
+    <div class="output">
+      <p class="file"><span id="file-name">portada.png</span> <span id="file-size"></span></p>
+      <div class="actions">
+        <button type="button" class="primary" id="download">Descargar PNG</button>
+        <button type="button" id="copy-image">Copiar imagen</button>
+        <button type="button" id="copy-markdown">Copiar Markdown</button>
+        <label class="inline">Tamaño
+          <select id="scale">
+            <option value="1">1200 × 675</option>
+            <option value="2">2400 × 1350</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <form class="editor" id="editor" autocomplete="off">
+    <div class="samples">
+      <span id="samples-label">Ejemplos</span>
+      <div role="group" aria-labelledby="samples-label">
+        <button type="button" data-sample="dump">Dump</button>
+        <button type="button" data-sample="bastard">Bastard</button>
+        <button type="button" data-sample="blue">Blue</button>
+        <button type="button" data-sample="eloquia">Eloquia</button>
+      </div>
+      <button type="button" id="reset">Vaciar</button>
+    </div>
+
+    <details id="import">
+      <summary>Traer los datos de HackTheBox</summary>
+      <p>HackTheBox no deja que otras webs consulten su API. Puedes pedir los datos con un comando en tu equipo o a través de un proxy tuyo.</p>
+
+      <label for="machine">Nombre o ID de la máquina</label>
+      <input id="machine" type="text" placeholder="Principal" maxlength="60" spellcheck="false">
+
+      <fieldset class="segments">
+        <legend>Cómo traerlos</legend>
+        <label><input type="radio" name="method" value="powershell"><span>PowerShell</span></label>
+        <label><input type="radio" name="method" value="bash"><span>Linux o macOS</span></label>
+        <label><input type="radio" name="method" value="proxy"><span>Proxy propio</span></label>
+      </fieldset>
+
+      <div id="by-command">
+        <ol>
+          <li>Copia el comando y pégalo en tu terminal. Te pedirá el token de HTB, que no pasa por esta página.</li>
+          <li>Suelta aquí el fichero <b id="json-name"></b> que se crea, o elígelo.</li>
+        </ol>
+        <pre tabindex="0" aria-label="Comando"><code id="command"></code></pre>
+        <p class="hint" id="command-empty">Escribe el nombre de la máquina para ver el comando.</p>
+        <div class="row">
+          <button type="button" id="copy-command">Copiar comando</button>
+          <button type="button" id="pick-json">Elegir fichero JSON</button>
+          <input type="file" id="json-file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+
+      <div id="by-proxy" hidden>
+        <label for="proxy">Dirección del proxy</label>
+        <input id="proxy" type="url" placeholder="https://htb-proxy.tu-cuenta.workers.dev" spellcheck="false">
+        <label for="token">Token de HTB</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="token-hint">
+        <p class="hint" id="token-hint">Se envía solo a tu proxy y no se guarda: al recargar la página desaparece. Las instrucciones para montar el proxy están en el README.</p>
+        <button type="button" id="fetch">Traer datos</button>
+      </div>
+      <p class="error" id="import-error" role="alert" hidden></p>
+    </details>
+
+    <label for="name">Nombre</label>
+    <input id="name" type="text" maxlength="60" spellcheck="false">
+
+    <div class="avatar">
+      <button type="button" id="avatar-pick" aria-describedby="avatar-hint"><img id="avatar-thumb" alt="" hidden><span id="avatar-letter"></span></button>
+      <div>
+        <span class="label">Avatar</span>
+        <p class="hint" id="avatar-hint">Suelta una imagen en la página, pégala con Ctrl+V o elígela.</p>
+        <div class="row">
+          <button type="button" id="avatar-choose">Elegir imagen</button>
+          <button type="button" id="avatar-remove">Quitar</button>
+        </div>
+      </div>
+      <input type="file" id="avatar-file" accept="image/*" hidden>
+    </div>
+
+    <fieldset class="segments difficulty">
+      <legend>Dificultad</legend>
+      <label><input type="radio" name="difficulty" value="Easy"><span>Easy</span></label>
+      <label><input type="radio" name="difficulty" value="Medium"><span>Medium</span></label>
+      <label><input type="radio" name="difficulty" value="Hard"><span>Hard</span></label>
+      <label><input type="radio" name="difficulty" value="Insane"><span>Insane</span></label>
+    </fieldset>
+
+    <fieldset class="segments os">
+      <legend>Sistema operativo</legend>
+      <label><input type="radio" name="os" value="Linux"><span><img src="icons/linux.png" alt="">Linux</span></label>
+      <label><input type="radio" name="os" value="Windows"><span><img src="icons/windows.png" alt="">Windows</span></label>
+      <label><input type="radio" name="os" value="FreeBSD"><span><img src="icons/freebsd.png" alt="">FreeBSD</span></label>
+      <label><input type="radio" name="os" value="OpenBSD"><span><img src="icons/openbsd.png" alt="">OpenBSD</span></label>
+      <label><input type="radio" name="os" value="macOS"><span><img src="icons/mac.png" alt="">macOS</span></label>
+      <label><input type="radio" name="os" value="other"><span>Otro</span></label>
+    </fieldset>
+    <div id="os-other-field" hidden>
+      <label for="os-other">Nombre del sistema</label>
+      <input id="os-other" type="text" maxlength="24" placeholder="Solaris">
+    </div>
+
+    <div class="trio">
+      <div><label for="release">Lanzamiento</label><input id="release" type="date"></div>
+      <div><label for="points">Puntos</label><input id="points" type="number" min="0" max="999" step="1" inputmode="numeric"></div>
+      <div><label for="stars">Valoración</label><input id="stars" type="number" min="0" max="5" step="0.1" inputmode="decimal"></div>
+    </div>
+
+    <details>
+      <summary>Idioma, fecha y firma</summary>
+      <div class="duo">
+        <div><label for="lang">Idioma de la portada</label>
+          <select id="lang"><option value="es">Español</option><option value="en">Inglés</option></select></div>
+        <div><label for="date-format">Formato de fecha</label>
+          <select id="date-format"><option value="en">13 Dec 2025</option><option value="es">13 dic 2025</option><option value="num">13/12/2025</option><option value="iso">2025-12-13</option></select></div>
+      </div>
+      <label for="footer">Texto del pie</label>
+      <input id="footer" type="text" maxlength="48">
+      <p class="hint">Cámbialo por tu usuario o tu web para firmar la portada.</p>
+    </details>
+
+    <p class="hint">Todo se genera en tu navegador. El borrador se guarda solo en este equipo.</p>
+  </form>
+</main>
+
+<div class="toast" id="toast" role="status"><span id="toast-text"></span><button type="button" id="undo" hidden>Deshacer</button></div>
+<div class="dropping" aria-hidden="true">Suelta la imagen del avatar o el fichero JSON</div>
+<noscript>Esta página necesita JavaScript para dibujar la portada.</noscript>
+</body>
+</html>
