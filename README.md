@@ -87,7 +87,7 @@ python3 cover_generator.py 622 --token eyJhbGci...
 | Campo | Fuente |
 |-------|--------|
 | Nombre de la máquina | API HTB |
-| Avatar / icono | Bucket S3 público de HTB |
+| Avatar / icono | CDN público de HTB |
 | Sistema operativo | API HTB |
 | Dificultad | API HTB |
 | Fecha de lanzamiento | API HTB |

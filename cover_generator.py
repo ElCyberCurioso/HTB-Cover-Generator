@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 # ─── Configuración ────────────────────────────────────────────────────────────
 
 HTB_API_BASE      = "https://labs.hackthebox.com/api/v4"
-HTB_AVATAR_S3     = "https://htb-mp-prod-public-storage.s3.eu-central-1.amazonaws.com/avatars/{filename}"
+HTB_AVATAR_CDN    = "https://cdn.services-k8s.prod.aws.htb.systems/content/machines/avatar/{filename}"
 HTB_AVATAR_WWW    = "https://www.hackthebox.com"   # fallback
 
 CANVAS_W, CANVAS_H = 1200, 675   # 16:9
@@ -110,7 +110,7 @@ def download_avatar(avatar_path: str, token: str) -> Image.Image | None:
     """Descarga el avatar de la máquina.
 
     La API devuelve avatar como '/storage/avatars/<hash>.png'.
-    Las imágenes están alojadas en un bucket S3 público; construimos
+    Las imágenes están alojadas en un CDN público; construimos
     la URL a partir del nombre de fichero del hash.
     """
     if not avatar_path:
@@ -121,7 +121,7 @@ def download_avatar(avatar_path: str, token: str) -> Image.Image | None:
 
     # Candidatos de URL en orden de preferencia
     urls_to_try = [
-        HTB_AVATAR_S3.format(filename=filename),          # S3 público (sin auth)
+        HTB_AVATAR_CDN.format(filename=filename),         # CDN público (sin auth)
         f"{HTB_AVATAR_WWW}/storage/avatars/{filename}",   # www fallback
         f"https://labs.hackthebox.com/storage/avatars/{filename}",
     ]
@@ -130,7 +130,7 @@ def download_avatar(avatar_path: str, token: str) -> Image.Image | None:
 
     for url in urls_to_try:
         try:
-            resp = requests.get(url, timeout=10)   # S3 es público, no necesita auth
+            resp = requests.get(url, timeout=10)   # el CDN es público, no necesita auth
             if resp.status_code == 200:
                 print(f"   → Avatar descargado desde: {url}")
                 return Image.open(io.BytesIO(resp.content)).convert("RGBA")

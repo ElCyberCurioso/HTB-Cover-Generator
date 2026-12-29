@@ -1,5 +1,6 @@
+import { PROXY_URL } from './config.js';
 import { DEFAULT_FOOTER, HEIGHT, WIDTH, drawCover } from './cover.js';
-import { DIFFICULTIES, buildCommand, fetchMachine, osKey, parseMachine, slug, starsValue } from './machine.js';
+import { DIFFICULTIES, buildCommand, fetchAvatar, fetchMachine, findMachine, osKey, parseMachine, slug, starsValue } from './machine.js';
 
 const $ = (id) => document.getElementById(id);
 const STORAGE = 'htb-cover:draft';
@@ -146,9 +147,9 @@ async function setAvatar(blob) {
   }
 }
 
-async function applyMachine({ avatarFile, ...machine }, avatarBlob = null) {
-  let avatar = machine.avatar;
-  if (avatarBlob) avatar = await avatarFromBlob(avatarBlob).catch(() => null);
+async function applyMachine({ avatarFile, ...machine }) {
+  const blob = await fetchAvatar(avatarFile);
+  const avatar = blob && await avatarFromBlob(blob).catch(() => null);
   importError();
   const note = avatar ? '' : '. Falta el avatar: puedes añadirlo a mano';
   await setState({ ...preferences(), ...machine, avatar }, `Datos de ${machine.name} cargados${note}`);
@@ -189,7 +190,7 @@ $('editor').addEventListener('change', (e) => {
     state.os = other ? $('os-other').value : e.target.value;
     update();
   }
-  if (e.target.name === 'method') showMethod();
+  if (e.target.name === 'shell') showCommand();
 });
 $('stars').addEventListener('blur', (e) => {
   if (e.target.value === '') return;
@@ -251,54 +252,103 @@ document.addEventListener('paste', (e) => {
   }
 });
 
-// ── Traer datos ──
-const method = () => document.querySelector('[name="method"]:checked').value;
+// ── Búsqueda ──
+let catalog = [];
+let searching = false;
 
-function showMethod() {
-  const proxy = method() === 'proxy';
-  $('by-proxy').hidden = !proxy;
-  $('by-command').hidden = proxy;
-  importError();
-  showCommand();
+function searchHint(text, failed = false) {
+  $('search-hint').textContent = text;
+  $('search-hint').classList.toggle('failed', failed);
 }
+
+async function loadCatalog() {
+  try {
+    const res = await fetch('data/machines.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(String(res.status));
+    catalog = (await res.json()).machines;
+    $('catalog').replaceChildren(...catalog.map((m) => {
+      const option = document.createElement('option');
+      option.value = m.name;
+      option.label = `${m.os}, ${m.difficulty}`;
+      return option;
+    }));
+    searchHint(`${catalog.length} máquinas en el catálogo.`);
+  } catch {
+    searchHint('No se ha podido cargar el catálogo. Conecta con HackTheBox o rellena los datos a mano.', true);
+  }
+}
+
+const connection = () => ({ proxy: PROXY_URL || $('proxy').value.trim(), token: $('token').value.trim() });
+
+/** Con token se consulta HTB al momento; sin él, o si HTB falla, se usa el catálogo. */
+async function searchMachine() {
+  const query = $('search').value.trim();
+  if (!query) { $('search').focus(); return; }
+  if (searching) return;
+  const found = findMachine(catalog, query);
+  const { proxy, token } = connection();
+  let failure = '';
+  if (token && !proxy) {
+    $('connection').open = true;
+    failure = 'Falta la dirección del proxy para consultar HackTheBox.';
+  } else if (token) {
+    searching = true;
+    $('load').disabled = true;
+    searchHint('Consultando HackTheBox…');
+    try {
+      await applyMachine(await fetchMachine(proxy, query, token));
+      searchHint('Datos recién consultados en HackTheBox.');
+      return;
+    } catch (error) {
+      failure = error.message;
+    } finally {
+      searching = false;
+      $('load').disabled = false;
+    }
+  }
+  if (found) {
+    const { id, ...machine } = found;
+    await setState({ ...preferences(), ...machine }, `${machine.name} cargada`);
+    searchHint(failure ? `${failure} Se han usado los datos del catálogo.` : `${catalog.length} máquinas en el catálogo.`, Boolean(failure));
+    return;
+  }
+  if (failure) { searchHint(failure, true); return; }
+  searchHint(`«${query}» no está en el catálogo. Conecta con HackTheBox o usa el comando de aquí debajo.`, true);
+  showCommand();
+  $('import').open = true;
+}
+$('load').addEventListener('click', searchMachine);
+for (const id of ['search', 'proxy', 'token']) {
+  $(id).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); searchMachine(); }
+  });
+}
+$('search').addEventListener('input', (e) => {
+  showCommand();
+  // Elegir una sugerencia no es teclear: se carga directamente.
+  if (!e.inputType || e.inputType === 'insertReplacementText') searchMachine();
+});
+$('proxy').addEventListener('change', (e) => storage.set(PROXY, e.target.value.trim()));
+
+function showConnection() {
+  $('proxy-field').hidden = Boolean(PROXY_URL);
+  $('proxy').value = storage.get(PROXY) || '';
+  const target = PROXY_URL ? `al proxy de esta página (${new URL(PROXY_URL).host})` : 'a tu proxy';
+  $('token-hint').textContent = `Se envía solo ${target}, que lo pasa a HackTheBox. No se guarda: al recargar la página desaparece.`;
+}
+
+// ── Comando ──
 function showCommand() {
-  const name = $('machine').value.trim();
+  const name = $('search').value.trim();
+  const shell = document.querySelector('[name="shell"]:checked').value;
   $('command').parentElement.hidden = !name;
   $('command-empty').hidden = Boolean(name);
   $('copy-command').disabled = !name;
   $('json-name').textContent = name ? `${slug(name)}.json` : '';
-  if (name && method() !== 'proxy') $('command').textContent = buildCommand(method(), name);
+  $('command').textContent = name ? buildCommand(shell, name) : '';
 }
-$('machine').addEventListener('input', showCommand);
 $('copy-command').addEventListener('click', () => copyText($('command').textContent, 'Comando copiado'));
 $('pick-json').addEventListener('click', () => $('json-file').click());
-$('proxy').addEventListener('change', (e) => storage.set(PROXY, e.target.value.trim()));
-
-async function fetchFromProxy() {
-  const name = $('machine').value.trim();
-  const token = $('token').value.trim();
-  importError();
-  if (!name) return importError('Escribe el nombre o el ID de la máquina.');
-  if (!token) return importError('Escribe tu token de HTB.');
-  const button = $('fetch');
-  button.disabled = true;
-  button.textContent = 'Trayendo datos…';
-  try {
-    const { machine, avatarBlob } = await fetchMachine($('proxy').value, name, token);
-    await applyMachine(machine, avatarBlob);
-  } catch (error) {
-    importError(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Traer datos';
-  }
-}
-$('fetch').addEventListener('click', fetchFromProxy);
-for (const id of ['machine', 'proxy', 'token']) {
-  $(id).addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && method() === 'proxy') { e.preventDefault(); fetchFromProxy(); }
-  });
-}
 
 // ── Salida ──
 const fileName = () => `${slug(state.name)}_cover.png`;
@@ -358,12 +408,13 @@ function savedDraft() {
   }
 }
 
-radio('method', /Windows/.test(navigator.userAgent) ? 'powershell' : 'bash');
-$('proxy').value = storage.get(PROXY) || '';
-showMethod();
+radio('shell', /Windows/.test(navigator.userAgent) ? 'powershell' : 'bash');
+showConnection();
+showCommand();
 
 await Promise.all([
   ...[300, 400, 700].map((w) => document.fonts.load(`${w} 20px Poppins`, 'Aé')),
   ...Object.keys(OS_NAMES).map(async (key) => { icons[key] = await loadImage(`icons/${key}.png`).catch(() => null); }),
 ]).catch(() => toast('No se ha cargado la fuente Poppins: la portada puede verse distinta. Recarga la página.'));
+loadCatalog();
 await setState(savedDraft() || SAMPLES.dump);
