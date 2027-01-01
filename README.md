@@ -1,162 +1,273 @@
+<div align="center">
+
 # HTB Cover Generator
 
-Genera una portada visual en formato PNG con la información básica de cualquier máquina de [HackTheBox](https://www.hackthebox.com), lista para usar en writeups, presentaciones o repositorios.
+**Portadas profesionales para tus writeups de HackTheBox, con un solo comando.**
 
-## Ejemplos de resultados
+Escribe el nombre de la máquina y obtén una imagen en alta resolución con su avatar, su dificultad y todos sus datos.
 
-A continuación se muestran algunas portadas generadas para distintas máquinas de HackTheBox:
+<img src="docs/img/portada.webp" alt="Portada de Poison: avatar, dificultad Medium, creador, sistema FreeBSD, fecha de lanzamiento, 30 puntos y valoración de 4.8" width="900">
 
-| Blue | Bastard |
+### [➜ Usar la versión web](https://elcybercurioso.github.io/htbCover/) &nbsp;&nbsp; [➜ Instalar el script](#empieza-en-dos-minutos)
+
+</div>
+
+## Por qué usarlo
+
+- **Ahorras tiempo.** Nada de buscar el avatar, copiar datos ni abrir un editor de imágenes: el script consulta HackTheBox y lo coloca todo.
+- **Tus writeups comparten estilo.** Todas las portadas siguen el mismo diseño, con el color de cada dificultad.
+- **Se ve nítida en cualquier sitio.** 2400×1350 píxeles por defecto y hasta 4800×2700, en proporción 16:9.
+- **Se automatiza.** Un bucle de una línea genera las portadas de todas tus máquinas.
+
+## Así quedan
+
+| Easy | Medium |
 |:---:|:---:|
-| ![Blue Cover](examples/blue_cover.png) | ![Bastard Cover](examples/bastard_cover.png) |
+| ![Portada de Blue, máquina Windows de dificultad Easy](docs/img/portada-easy.webp) | ![Portada de OpenKeyS, máquina OpenBSD de dificultad Medium con dos creadores](docs/img/portada-medium.webp) |
+| **Hard** | **Insane** |
+| ![Portada de Dump, máquina Linux de dificultad Hard](docs/img/portada-hard.webp) | ![Portada de Eloquia, máquina Windows de dificultad Insane](docs/img/portada-insane.webp) |
 
-| Dump | Eloquia |
-|:---:|:---:|
-| ![Dump Cover](examples/dump_cover.png) | ![Eloquia Cover](examples/eloquia_cover.png) |
+En [`examples/`](examples) tienes varias a tamaño real, tal como salen del script.
 
----
+## Elige cómo usarlo
 
-## Características
+Hay dos versiones, con el mismo diseño de portada:
 
-- Consulta automática a la API oficial de HackTheBox
-- Descarga el avatar real de la máquina
-- Muestra nombre, sistema operativo, dificultad, fecha de lanzamiento, puntos y valoración
-- Badge de dificultad con color dinámico acorde a la paleta oficial de HTB (Easy / Medium / Hard / Insane)
-- Icono del sistema operativo cargado desde PNG externo (subcarpeta `icons/`)
-- Muestra el/los creador(es) de la máquina cuando la API los proporciona
-- Salida en alta resolución: 2400×1350 por defecto (16:9), configurable con `--scale` hasta 4800×2700
-- Render completo con supersampling y reducción LANCZOS: textos, estrellas, bordes y círculos con antialiasing limpio
-- Diseño en tarjetas (SO, lanzamiento, puntos y valoración) con tipografía alineada a línea base, independiente de los descendentes del nombre
-- Estrellas con relleno parcial real (p. ej. 4.2 ★)
-- Profundidad visual: sombra difusa del panel, halo con el color de la dificultad tras el avatar, viñeta y cuadrícula de puntos que se desvanece
-- Grano sutil (dithering) para evitar el banding en los degradados oscuros
-- Fechas en español (`13 dic 2025`)
-- Paleta de colores oficial de HTB (`#9FEF00`)
-- Integración nativa y descarga de fuente Poppins para su uso constante, sin depender de librerías del Sistema Operativo
+| | Versión web | Script de Python |
+|---|---|---|
+| **Ideal para** | Crear una portada ahora mismo | Generar muchas o integrarlo en tu flujo de trabajo |
+| **Instalación** | Ninguna | Python y dos librerías |
+| **Token de HackTheBox** | Opcional: incluye más de 560 máquinas | Necesario |
+| **Datos** | Editables, con vista previa | Siempre los actuales de HackTheBox |
+| **Extras** | Segundo diseño, portada en inglés y firma propia | Uso por lotes y desde otros scripts |
 
----
+### Versión web
 
-## Requisitos
+Busca la máquina, ajusta lo que quieras y descarga la imagen. Funciona también en el móvil.
 
-- Python 3.10 o superior
-- Las siguientes librerías:
+<a href="https://elcybercurioso.github.io/htbCover/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-oscuro.webp">
+    <img src="docs/img/app-claro.webp" alt="La versión web, con la portada de la máquina Dump a la izquierda y el formulario a la derecha" width="900">
+  </picture>
+</a>
+
+**[Abrir la versión web](https://elcybercurioso.github.io/htbCover/)**, o visita [su repositorio](https://github.com/ElCyberCurioso/htbCover).
+
+### Script de Python
+
+Un comando y la portada queda guardada en tu carpeta:
+
+<img src="docs/img/terminal.webp" alt="Terminal con la ejecución del script para la máquina Dump: encuentra la máquina, descarga el avatar y guarda dump_cover.png a 2400×1350" width="900">
+
+## Empieza en dos minutos
+
+Necesitas [Python](https://www.python.org/downloads/) 3.10 o superior y una cuenta de HackTheBox.
+
+### 1. Instala el script
+
+<details open>
+<summary><b>Linux y macOS</b></summary>
 
 ```bash
+git clone https://github.com/ElCyberCurioso/HTB-Cover-Generator.git
+cd HTB-Cover-Generator
+python3 -m venv venv
+source venv/bin/activate
 pip install requests Pillow
 ```
+</details>
 
-> La fuente **Poppins** se encarga de descargar e incorporarse de forma automática vía GitHub OFL al primer uso del script, por lo que no hace falta instalar ningún paquete de fuentes manualmente.
+<details>
+<summary><b>Windows (PowerShell)</b></summary>
 
----
+```powershell
+git clone https://github.com/ElCyberCurioso/HTB-Cover-Generator.git
+cd HTB-Cover-Generator
+pip install requests Pillow
+```
+</details>
 
-## Uso
+¿No usas Git? Descarga el [ZIP del proyecto](https://github.com/ElCyberCurioso/HTB-Cover-Generator/archive/refs/heads/master.zip) y descomprímelo.
+
+### 2. Consigue tu token
+
+1. Inicia sesión en [app.hackthebox.com](https://app.hackthebox.com).
+2. Entra en **Profile → Settings → App Tokens**.
+3. Crea un token y cópialo.
+
+Guárdalo en una variable para no escribirlo en cada comando. Dura hasta que cierres la terminal:
+
+En Linux y macOS, ejecuta esto, pega el token (no se verá) y pulsa Intro:
 
 ```bash
-python3 cover_generator.py <nombre_maquina> --token <tu_api_token>
+read -rs HTB_TOKEN
 ```
 
-### Argumentos
+En Windows:
 
-| Argumento | Alias | Descripción |
-|-----------|-------|-------------|
-| `machine` | | Nombre o ID numérico de la máquina (ej: `Principal`, `622`) |
-| `--token` | `-t` | API token de HackTheBox (**obligatorio**) |
-| `--output` | `-o` | Ruta de salida del PNG. Por defecto: `<nombre>_cover.png` |
-| `--scale` | `-s` | Factor de resolución `1`–`4`: 1 = 1200×675, 2 = 2400×1350 (por defecto), 3 = 3600×2025, 4 = 4800×2700 |
+```powershell
+$env:HTB_TOKEN = Read-Host "Token de HTB"
+```
 
-### Ejemplos
+### 3. Genera tu portada
+
+En Linux y macOS:
 
 ```bash
-# Uso básico (guarda en principal_cover.png)
-python3 cover_generator.py Principal --token eyJhbGci...
-
-# Especificar ruta de salida
-python3 cover_generator.py RouterSpace --token eyJhbGci... --output ~/Desktop/portada.png
-
-# Usando el ID numérico de la máquina
-python3 cover_generator.py 622 --token eyJhbGci...
-
-# Resolución 4K (3600×2025)
-python3 cover_generator.py Principal --token eyJhbGci... --scale 3
+python cover_generator.py Dump --token $HTB_TOKEN
 ```
 
----
+En Windows:
 
-## Obtener el API Token
+```powershell
+python cover_generator.py Dump --token $env:HTB_TOKEN
+```
 
-1. Inicia sesión en [app.hackthebox.com](https://app.hackthebox.com)
-2. Ve a **Profile → Settings**
-3. En la sección **App Tokens**, crea un nuevo token
-4. Copia el token generado y úsalo con el argumento `--token`
+Ya tienes `dump_cover.png`. Para ponerla en un writeup en Markdown:
 
----
+```markdown
+![Dump](dump_cover.png)
+```
 
-## Información mostrada en la portada
+## Qué incluye cada portada
 
-| Campo | Fuente |
-|-------|--------|
-| Nombre de la máquina | API HTB |
-| Avatar / icono | CDN público de HTB (`cdn.services-k8s.prod.aws.htb.systems`), con fallback al antiguo bucket S3 |
-| Sistema operativo | API HTB |
-| Dificultad | API HTB |
-| Fecha de lanzamiento | API HTB |
-| Puntos | API HTB |
-| Valoración (estrellas) | API HTB |
-| Creador(es) | API HTB (`maker`, `maker2`) |
+| Elemento | Detalle |
+|---|---|
+| **Nombre** | Se reduce solo si es largo |
+| **Avatar** | El oficial de la máquina, recortado en círculo sobre un halo del color de su dificultad |
+| **Dificultad** | Easy, Medium, Hard o Insane, cada una con su color |
+| **Creadores** | Uno o dos, tal como figuran en HackTheBox |
+| **Sistema operativo** | Con icono para Windows, Linux, FreeBSD, OpenBSD y macOS |
+| **Lanzamiento** | Fecha en español: `30 oct 2025` |
+| **Puntos** | Los que otorga la máquina |
+| **Valoración** | Nota y estrellas con relleno parcial: un 3.8 se ve como 3.8 |
 
----
+## Más formas de usarlo
 
-## Colores de dificultad
+Los ejemplos son para Linux y macOS. En Windows, escribe `$env:HTB_TOKEN` en lugar de `$HTB_TOKEN`.
 
-Los badges de dificultad usan la paleta de colores oficial de HackTheBox:
+**Elegir dónde se guarda**
+
+```bash
+python cover_generator.py Dump --token $HTB_TOKEN --output portadas/dump.png
+```
+
+La carpeta tiene que existir.
+
+**Cambiar el tamaño**
+
+```bash
+python cover_generator.py Dump --token $HTB_TOKEN --scale 4
+```
+
+**Generar varias de una vez**
+
+```bash
+for m in Blue Dump Eloquia; do python cover_generator.py "$m" --token "$HTB_TOKEN"; done
+```
+
+En Windows:
+
+```powershell
+foreach ($m in "Blue", "Dump", "Eloquia") { python cover_generator.py $m --token $env:HTB_TOKEN }
+```
+
+### Todas las opciones
+
+| Opción | Para qué sirve | Por defecto |
+|---|---|---|
+| `máquina` | Nombre o ID numérico: `Dump`, `793` | Obligatorio |
+| `--token`, `-t` | Tu token de HackTheBox | Obligatorio |
+| `--output`, `-o` | Nombre y carpeta de la imagen | `<máquina>_cover.png` |
+| `--scale`, `-s` | Tamaño, de `1` a `4` | `2` |
+
+| `--scale` | Tamaño en píxeles | Recomendado para |
+|:---:|:---:|---|
+| `1` | 1200×675 | Webs y redes sociales |
+| `2` | 2400×1350 | Writeups, blogs y repositorios |
+| `3` | 3600×2025 | Presentaciones en pantalla grande |
+| `4` | 4800×2700 | Impresión |
+
+## Tu privacidad
+
+El script habla directamente con HackTheBox, sin servidores intermedios. El token solo se envía a HackTheBox y no se guarda. Las portadas se generan en tu equipo.
+
+## Preguntas frecuentes
+
+<details>
+<summary><b>¿Funciona con máquinas activas y retiradas?</b></summary>
+
+Sí, con cualquiera que puedas ver con tu cuenta. La portada solo muestra los datos de su ficha, nunca pistas ni soluciones.
+</details>
+
+<details>
+<summary><b>«Token inválido o expirado»</b></summary>
+
+Crea un token nuevo en **Profile → Settings → App Tokens** y comprueba que lo has copiado entero.
+</details>
+
+<details>
+<summary><b>«Máquina no encontrada»</b></summary>
+
+Revisa cómo está escrito el nombre en HackTheBox, o usa el ID numérico de la máquina.
+</details>
+
+<details>
+<summary><b>pip responde «externally-managed-environment»</b></summary>
+
+Ocurre en Kali, Debian y Ubuntu recientes cuando se instala fuera de un entorno virtual. Crea y activa el entorno como en el [paso 1](#1-instala-el-script) y repite la instalación. Si falla al crearlo, instala antes el paquete `python3-venv`.
+</details>
+
+<details>
+<summary><b>Ayer funcionaba y hoy dice «No module named requests»</b></summary>
+
+En Linux y macOS hay que activar el entorno en cada terminal nueva: entra en la carpeta del proyecto y ejecuta `source venv/bin/activate`.
+</details>
+
+<details>
+<summary><b>La portada sale con una letra en lugar del avatar</b></summary>
+
+No se ha podido descargar la imagen de la máquina. Comprueba tu conexión y vuelve a ejecutar el comando.
+</details>
+
+<details>
+<summary><b>¿Puedo tener la portada en inglés o con mi firma?</b></summary>
+
+Sí, en la [versión web](https://elcybercurioso.github.io/htbCover/).
+</details>
+
+## Para desarrolladores
+
+Todo el script está en [`cover_generator.py`](cover_generator.py). Las fuentes van en `fonts/` y, si falta alguna, se descarga sola la primera vez.
+
+<details>
+<summary><b>Añadir el icono de un sistema operativo</b></summary>
+
+1. Guarda el PNG en `icons/`. Mejor cuadrado y con fondo transparente; el script lo ajusta al tamaño necesario.
+2. Añade su entrada a `_OS_ICON_FILES`, en `cover_generator.py`.
+3. Añade su condición en la función `os_icon()`.
+
+Los sistemas sin icono muestran un círculo con su inicial. Si guardas un `icons/other.png`, se usará ese en su lugar.
+</details>
+
+<details>
+<summary><b>Cambiar los colores</b></summary>
+
+Están al principio de `cover_generator.py`. Los de dificultad, en `DIFFICULTY_COLORS`:
 
 | Dificultad | Color |
-|------------|-------|
-| Easy | Verde `#94D457` |
-| Medium | Naranja `#FF9500` |
-| Hard | Rojo `#FF4141` |
-| Insane | Gris claro `#E1E1D7` |
+|---|---|
+| Easy | `#94D457` |
+| Medium | `#FF9500` |
+| Hard | `#FF4141` |
+| Insane | `#E1E1D7` |
+</details>
+
+¿Has encontrado un fallo o tienes una idea? [Abre una incidencia](https://github.com/ElCyberCurioso/HTB-Cover-Generator/issues).
 
 ---
 
-## Iconos de sistema operativo
-
-Los iconos se cargan desde la subcarpeta `icons/` ubicada en el mismo directorio que el script. El nombre de cada fichero debe coincidir con el siguiente mapeo:
-
-| Sistema operativo | Fichero |
-|-------------------|---------|
-| Windows | `icons/windows.png` |
-| Linux | `icons/linux.png` |
-| FreeBSD | `icons/freebsd.png` |
-| OpenBSD | `icons/openbsd.png` |
-| macOS / Darwin | `icons/mac.png` |
-
-Los iconos se redimensionan automáticamente al tamaño de render (28 px lógicos × `--scale`) manteniendo la relación de aspecto. Si el fichero correspondiente a un SO no se encuentra, se muestra un icono de fallback con la inicial del nombre del sistema operativo.
-
-Para añadir soporte a un nuevo SO, basta con colocar su PNG en `icons/` y añadir la entrada correspondiente al diccionario `_OS_ICON_FILES` dentro del script.
-
----
-
-## Estructura del proyecto
-
-```
-htb-cover-generator/
-├── cover_generator.py       # Script principal
-├── README.md                # Este fichero
-├── fonts/                   # (Automático) Fuentes Poppins para uso de la tarjeta
-└── icons/                   # Iconos de sistemas operativos
-    ├── windows.png
-    ├── linux.png
-    ├── freebsd.png
-    ├── openbsd.png
-    └── mac.png
-```
-
----
-
-## Notas
-
-- El script no requiere que la máquina esté activa o retirada; funciona con cualquier máquina a la que tengas acceso con tu cuenta.
-- Si el avatar no puede descargarse (por cambios en la infraestructura de HTB), se genera un placeholder con la inicial del nombre de la máquina.
-- Si un icono de SO no se encuentra en `icons/`, el script continúa sin interrumpirse y muestra un icono de fallback con la inicial del SO.
-- Los mensajes de consola del script están en español.
+<div align="center">
+<sub>Proyecto de la comunidad, sin relación oficial con Hack The Box. El nombre, los datos y los avatares de las máquinas pertenecen a sus propietarios.<br>Tipografía Poppins, con licencia SIL OFL.</sub>
+</div>
